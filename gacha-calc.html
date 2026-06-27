@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Star Hatch Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #1e1e2e;
+    --accent: #7c3aed;
+    --accent2: #a855f7;
+    --gold: #f59e0b;
+    --gold2: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --danger: #ef4444;
+    --safe: #10b981;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* Ambient glow top */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 500px;
+    height: 300px;
+    background: radial-gradient(ellipse, rgba(124,58,237,0.18) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 20px;
+  }
+
+  .section-label {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* Unit selector */
+  .unit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .unit-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .unit-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .unit-btn.active {
+    border-color: var(--accent2);
+    box-shadow: 0 0 12px rgba(168,85,247,0.3);
+  }
+
+  .unit-btn.active::before { opacity: 0.12; }
+
+  .unit-name {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
+    position: relative;
+    z-index: 1;
+  }
+
+  .unit-odds {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 2px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Inputs */
+  .inputs-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .input-row label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  input[type=number], select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    padding: 8px 10px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+
+  input[type=number]:focus, select:focus {
+    border-color: var(--accent2);
+  }
+
+  select option { background: var(--surface); }
+
+  /* Result card */
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+  }
+
+  .result-big {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--gold2);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .result-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .result-stat {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+
+  .result-stat-val {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .result-stat-key {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  /* Probability bar */
+  .prob-section {
+    margin-bottom: 20px;
+  }
+
+  .prob-bar-bg {
+    background: var(--surface);
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+
+  .prob-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    transition: width 0.4s ease;
+    min-width: 2px;
+  }
+
+  .prob-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  /* Pulls table */
+  .pulls-table {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .pulls-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+
+  .pulls-table th {
+    background: var(--surface);
+    padding: 8px 10px;
+    text-align: left;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .pulls-table td {
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .pulls-table tr:hover td { background: rgba(124,58,237,0.04); }
+
+  .pulls-table .highlight { color: var(--gold2); font-weight: 500; }
+
+  /* Star luck display */
+  .star-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(168,85,247,0.3);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .star-badge.negative {
+    background: rgba(239,68,68,0.1);
+    border-color: rgba(239,68,68,0.25);
+    color: var(--danger);
+  }
+
+  .star-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .star-row:last-child { border-bottom: none; }
+  .star-row-name { font-size: 0.78rem; color: var(--text); }
+
+  .stars-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+
+  .regime-tag {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .regime-low { background: rgba(16,185,129,0.15); color: var(--safe); }
+  .regime-high { background: rgba(245,158,11,0.15); color: var(--gold); }
+</style>
+</head>
+<body>
+
+<h1>⭐ Star Hatch Calc</h1>
+<p class="subtitle">Calculate your exact pull odds</p>
+
+<!-- Unit Selection -->
+<div class="section-label">Select Unit</div>
+<div class="unit-grid" id="unitGrid"></div>
+
+<!-- Inputs -->
+<div class="section-label">Your Stats</div>
+<div class="inputs-card">
+  <div class="input-row">
+    <label>Player Luck</label>
+    <input type="number" id="playerLuck" value="0" min="0" step="0.1" placeholder="e.g. 5">
+  </div>
+  <div class="input-row">
+    <label>Player Secret Chance (%)</label>
+    <input type="number" id="secretChance" value="0" min="0" step="0.1" placeholder="e.g. 0.5">
+  </div>
+  <div class="input-row">
+    <label>Star Type</label>
+    <select id="starType">
+      <option value="1">Namek Star (+1)</option>
+      <option value="0.5">Corps Star (+0.5)</option>
+      <option value="0.2">Ninja Star (+0.2)</option>
+      <option value="0">Sky Star (0)</option>
+      <option value="0">Summer Festival Star (0)</option>
+      <option value="-0.15">Rain Star (−0.15)</option>
+      <option value="-0.25">Soul Star (−0.25)</option>
+    </select>
+  </div>
+</div>
+
+<!-- Result -->
+<div class="section-label">Your Chance</div>
+<div class="result-card" id="resultCard">
+  <div class="result-big" id="resultBig">—</div>
+  <div class="result-label" id="resultLabel">Select a unit above</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+    <span id="regimeTag" class="regime-tag regime-low" style="display:none"></span>
+    <span id="starLuckBadge" class="star-badge"></span>
+  </div>
+  <div class="result-grid">
+    <div class="result-stat">
+      <div class="result-stat-val" id="statPercent">—</div>
+      <div class="result-stat-key">Chance %</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-val" id="stat50">—</div>
+      <div class="result-stat-key">Pulls for 50%</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-val" id="stat90">—</div>
+      <div class="result-stat-key">Pulls for 90%</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-val" id="stat99">—</div>
+      <div class="result-stat-key">Pulls for 99%</div>
+    </div>
+  </div>
+</div>
+
+<!-- Probability bar -->
+<div class="prob-section">
+  <div class="prob-bar-bg">
+    <div class="prob-bar-fill" id="probBar" style="width:0%"></div>
+  </div>
+  <div class="prob-labels">
+    <span>0%</span>
+    <span id="barLabel">—</span>
+    <span>base max</span>
+  </div>
+</div>
+
+<!-- Pulls breakdown -->
+<div class="section-label">Cumulative Pull Odds</div>
+<div class="pulls-table">
+  <table>
+    <thead>
+      <tr>
+        <th>Pulls</th>
+        <th>Chance</th>
+        <th>Expected</th>
+      </tr>
+    </thead>
+    <tbody id="pullsBody"></tbody>
+  </table>
+</div>
+
+<!-- Star reference -->
+<div class="section-label">Star Luck Reference</div>
+<div class="stars-card">
+  <div class="star-row"><span class="star-row-name">Namek Star</span><span class="star-badge">+1</span></div>
+  <div class="star-row"><span class="star-row-name">Corps Star</span><span class="star-badge">+0.5</span></div>
+  <div class="star-row"><span class="star-row-name">Ninja Star</span><span class="star-badge">+0.2</span></div>
+  <div class="star-row"><span class="star-row-name">Sky Star</span><span class="star-badge">0</span></div>
+  <div class="star-row"><span class="star-row-name">Summer Festival Star</span><span class="star-badge">0</span></div>
+  <div class="star-row"><span class="star-row-name">Rain Star</span><span class="star-badge negative">−0.15</span></div>
+  <div class="star-row"><span class="star-row-name">Soul Star</span><span class="star-badge negative">−0.25</span></div>
+</div>
+
+<script>
+const UNITS = [
+  { name: "Broly",    baseChance: 0.000094339620 },
+  { name: "Vegito",   baseChance: 0.000083333333 },
+  { name: "Minato",   baseChance: 0.000066666666 },
+  { name: "Mihawk",   baseChance: 0.000056242960 },
+  { name: "Naruto",   baseChance: 0.000047619040 },
+  { name: "Aizen",    baseChance: 0.000041666666 },
+  { name: "Yoruichi", baseChance: 0.000060606060 },
+];
+
+const MULTIPLIER = 1.037970360;
+
+let selectedUnit = null;
+
+// Build unit buttons
+const unitGrid = document.getElementById('unitGrid');
+UNITS.forEach((unit, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'unit-btn';
+  btn.innerHTML = `
+    <div class="unit-name">${unit.name}</div>
+    <div class="unit-odds">1 in ${Math.round(100 / unit.baseChance).toLocaleString()}</div>
+  `;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedUnit = unit;
+    calculate();
+  });
+  unitGrid.appendChild(btn);
+});
+
+// Inputs
+['playerLuck', 'secretChance', 'starType'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calculate);
+  document.getElementById(id).addEventListener('change', calculate);
+});
+
+function getStarLuck() {
+  return parseFloat(document.getElementById('starType').value);
+}
+
+function computeChance(unit, playerLuck, secretChancePct, starLuck) {
+  const luck = playerLuck + starLuck;
+  const secretFactor = 1 + (secretChancePct / 100);
+  const threshold = 14 - starLuck;
+
+  let chance;
+  if (playerLuck < threshold) {
+    // Low luck regime: 1 + luck * 0.1
+    chance = unit.baseChance * MULTIPLIER * secretFactor * (1 + luck * 0.1);
+  } else {
+    // High luck regime: 1.7 + luck * 0.05
+    chance = unit.baseChance * MULTIPLIER * secretFactor * (1.7 + luck * 0.05);
+  }
+  // chance is now the probability per pull (as a fraction of 1, since baseChance is %)
+  // Wait — baseChance is already in % from the formula "100 / (baseChance * ...)" = 1-in-X
+  // So the "1 in X" value = 100 / (baseChance * MULTIPLIER * secretFactor * luckFactor)
+  // meaning p = baseChance/100 * MULTIPLIER * secretFactor * luckFactor
+  return chance / 100; // probability per pull
+}
+
+function pullsForChance(p, target) {
+  // 1 - (1-p)^n >= target  =>  n >= log(1-target) / log(1-p)
+  return Math.ceil(Math.log(1 - target) / Math.log(1 - p));
+}
+
+function calculate() {
+  if (!selectedUnit) return;
+
+  const playerLuck = parseFloat(document.getElementById('playerLuck').value) || 0;
+  const secretChancePct = parseFloat(document.getElementById('secretChance').value) || 0;
+  const starLuck = getStarLuck();
+  const luck = playerLuck + starLuck;
+  const threshold = 14 - starLuck;
+
+  const p = computeChance(selectedUnit, playerLuck, secretChancePct, starLuck);
+  const oneIn = Math.round(1 / p);
+  const pPct = (p * 100).toFixed(8);
+
+  // Regime
+  const isHigh = playerLuck >= threshold;
+
+  // Display
+  document.getElementById('resultBig').textContent = `1 in ${oneIn.toLocaleString()}`;
+  document.getElementById('resultLabel').textContent = `chance per pull for ${selectedUnit.name}`;
+  document.getElementById('statPercent').textContent = (p * 100).toFixed(7) + '%';
+  document.getElementById('stat50').textContent = pullsForChance(p, 0.5).toLocaleString();
+  document.getElementById('stat90').textContent = pullsForChance(p, 0.9).toLocaleString();
+  document.getElementById('stat99').textContent = pullsForChance(p, 0.99).toLocaleString();
+
+  const regimeTag = document.getElementById('regimeTag');
+  regimeTag.style.display = 'inline';
+  regimeTag.textContent = isHigh ? 'HIGH LUCK REGIME' : 'LOW LUCK REGIME';
+  regimeTag.className = 'regime-tag ' + (isHigh ? 'regime-high' : 'regime-low');
+
+  const badge = document.getElementById('starLuckBadge');
+  badge.textContent = `Total Luck: ${luck >= 0 ? '+' : ''}${luck}`;
+  badge.className = 'star-badge' + (luck < 0 ? ' negative' : '');
+
+  // Base p (luck=0, no secret, no star)
+  const baseP = computeChance(selectedUnit, 0, 0, 0);
+  const barPct = Math.min((p / (baseP * 10)) * 100, 100);
+  document.getElementById('probBar').style.width = barPct + '%';
+  document.getElementById('barLabel').textContent = (p * 100).toFixed(7) + '%';
+
+  // Pulls table
+  const milestones = [1, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000];
+  const tbody = document.getElementById('pullsBody');
+  tbody.innerHTML = '';
+  milestones.forEach(n => {
+    const cumP = (1 - Math.pow(1 - p, n)) * 100;
+    const expected = (1 / p);
+    const tr = document.createElement('tr');
+    const isGood = cumP >= 50;
+    tr.innerHTML = `
+      <td>${n.toLocaleString()}</td>
+      <td class="${cumP >= 50 ? 'highlight' : ''}">${cumP < 0.001 ? cumP.toExponential(2) : cumP.toFixed(cumP < 1 ? 4 : 2)}%</td>
+      <td style="color:var(--muted);font-size:0.75rem;">${n >= expected ? '✓ past EV' : `${((n/expected)*100).toFixed(1)}% of EV`}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+</script>
+</body>
+</html>
